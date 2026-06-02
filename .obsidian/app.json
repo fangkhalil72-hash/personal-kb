@@ -1,0 +1,17 @@
+{
+  "promptDelete": false,
+  "attachmentFolderPath": "assets",
+  "alwaysUpdateLinks": true,
+  "newFileLocation": "folder",
+  "newFileFolderPath": "wiki",
+  "showUnsupportedFiles": true,
+  "trashOption": "local",
+  "strictLineBreaks": false,
+  "spellcheck": true,
+  "showLineNumber": false,
+  "readableLineLength": true,
+  "foldHeading": true,
+  "foldIndent": true,
+  "defaultViewMode": "source",
+  "livePreview": true
+}

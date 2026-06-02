@@ -1,0 +1,1363 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Obsidian + Claude Code 个人知识库 · 手把手教程</title>
+    <style>
+      /* ===== 全局变量 ===== */
+      :root {
+        --bg: #0d1117;
+        --bg-card: #161b22;
+        --bg-hover: #1c2333;
+        --border: #30363d;
+        --text: #e6edf3;
+        --text-dim: #8b949e;
+        --accent: #7c3aed;
+        --accent2: #a78bfa;
+        --green: #3fb950;
+        --yellow: #d2991d;
+        --red: #f85149;
+        --blue: #58a6ff;
+        --code-bg: #1a1f2b;
+        --radius: 10px;
+        --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+        --max-width: 960px;
+        --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+        --font-mono:
+          "Cascadia Code", "JetBrains Mono", "Fira Code", "Consolas", monospace;
+      }
+
+      /* ===== 基础重置 ===== */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+        font-size: 17px;
+      }
+      body {
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.75;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* ===== 顶部导航 ===== */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: rgba(13, 17, 23, 0.92);
+        backdrop-filter: blur(16px);
+        border-bottom: 1px solid var(--border);
+        padding: 0 24px;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        font-size: 0.9rem;
+      }
+      .topbar .logo {
+        font-weight: 700;
+        color: var(--accent2);
+        font-size: 1.05rem;
+        letter-spacing: -0.3px;
+      }
+      .topbar a {
+        color: var(--text-dim);
+        text-decoration: none;
+        transition: color 0.15s;
+      }
+      .topbar a:hover {
+        color: var(--text);
+      }
+
+      /* ===== 主容器 ===== */
+      .container {
+        max-width: var(--max-width);
+        margin: 0 auto;
+        padding: 48px 24px 80px;
+      }
+
+      /* ===== Hero ===== */
+      .hero {
+        text-align: center;
+        padding: 64px 0 48px;
+      }
+      .hero .badge {
+        display: inline-block;
+        padding: 4px 14px;
+        border-radius: 20px;
+        background: rgba(124, 58, 237, 0.15);
+        color: var(--accent2);
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        margin-bottom: 20px;
+      }
+      .hero h1 {
+        font-size: 2.8rem;
+        font-weight: 800;
+        letter-spacing: -1px;
+        line-height: 1.2;
+        background: linear-gradient(
+          135deg,
+          #e6edf3 0%,
+          #a78bfa 50%,
+          #58a6ff 100%
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .hero .subtitle {
+        margin-top: 16px;
+        font-size: 1.2rem;
+        color: var(--text-dim);
+        max-width: 640px;
+        margin-inline: auto;
+      }
+      .hero .meta-row {
+        margin-top: 24px;
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+        font-size: 0.85rem;
+        color: var(--text-dim);
+      }
+      .hero .meta-row span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* ===== 进度条 ===== */
+      .progress-bar-wrap {
+        margin: 24px auto 0;
+        max-width: 480px;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--border);
+        overflow: hidden;
+      }
+      .progress-bar-fill {
+        height: 100%;
+        border-radius: 3px;
+        background: linear-gradient(
+          90deg,
+          var(--accent),
+          var(--accent2),
+          var(--blue)
+        );
+        width: 0%;
+        transition: width 0.6s ease;
+      }
+
+      /* ===== 章节 ===== */
+      section {
+        margin-top: 64px;
+      }
+      section:first-of-type {
+        margin-top: 0;
+      }
+      .section-title {
+        font-size: 1.7rem;
+        font-weight: 700;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .section-title .num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: rgba(124, 58, 237, 0.18);
+        color: var(--accent2);
+        font-size: 1.1rem;
+        font-weight: 800;
+        flex-shrink: 0;
+      }
+      .section-desc {
+        color: var(--text-dim);
+        margin-bottom: 24px;
+        font-size: 0.95rem;
+      }
+
+      /* ===== 卡片 ===== */
+      .card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 28px;
+        margin-bottom: 20px;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .card:hover {
+        border-color: #484f5a;
+        box-shadow: var(--shadow);
+      }
+      .card h3 {
+        font-size: 1.15rem;
+        margin-bottom: 10px;
+        color: var(--accent2);
+      }
+      .card p {
+        color: var(--text-dim);
+        font-size: 0.95rem;
+      }
+      .card .icon {
+        font-size: 1.6rem;
+        margin-bottom: 8px;
+        display: block;
+      }
+
+      /* ===== 信息框 ===== */
+      .info-box {
+        border-left: 3px solid var(--blue);
+        border-radius: 0 var(--radius) var(--radius) 0;
+        background: rgba(88, 166, 255, 0.06);
+        padding: 16px 20px;
+        margin: 16px 0;
+        font-size: 0.92rem;
+      }
+      .info-box.warn {
+        border-left-color: var(--yellow);
+        background: rgba(210, 153, 29, 0.06);
+      }
+      .info-box.tip {
+        border-left-color: var(--green);
+        background: rgba(63, 185, 80, 0.06);
+      }
+      .info-box strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      /* ===== 代码块 ===== */
+      pre {
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px 24px;
+        overflow-x: auto;
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        line-height: 1.65;
+        margin: 14px 0;
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.88em;
+        background: var(--code-bg);
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+
+      /* ===== 表格 ===== */
+      .table-wrap {
+        overflow-x: auto;
+        margin: 16px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        color: var(--accent2);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      td {
+        color: var(--text-dim);
+      }
+      tr:hover td {
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      /* ===== 快捷键卡片 ===== */
+      .kbd-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 12px;
+        margin: 16px 0;
+      }
+      .kbd-card {
+        background: var(--bg-hover);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .kbd-card .keys {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .kbd-card .keys kbd {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 5px;
+        background: #21262d;
+        border: 1px solid #484f5a;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        color: var(--text);
+        white-space: nowrap;
+        min-width: 28px;
+        text-align: center;
+      }
+      .kbd-card .desc {
+        font-size: 0.88rem;
+        color: var(--text-dim);
+      }
+
+      /* ===== 流程图 ===== */
+      .flow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        margin: 24px 0;
+        font-size: 0.9rem;
+      }
+      .flow .node {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 20px;
+        text-align: center;
+        white-space: nowrap;
+      }
+      .flow .node.highlight {
+        border-color: var(--accent);
+        background: rgba(124, 58, 237, 0.1);
+      }
+      .flow .arrow {
+        color: var(--text-dim);
+        font-size: 1.3rem;
+      }
+
+      /* ===== 时间轴 ===== */
+      .timeline {
+        position: relative;
+        padding-left: 28px;
+        margin: 20px 0;
+      }
+      .timeline::before {
+        content: "";
+        position: absolute;
+        left: 11px;
+        top: 8px;
+        bottom: 8px;
+        width: 2px;
+        background: var(--border);
+      }
+      .timeline .step {
+        position: relative;
+        margin-bottom: 24px;
+      }
+      .timeline .step::before {
+        content: "";
+        position: absolute;
+        left: -21px;
+        top: 6px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+        border: 2px solid var(--bg);
+      }
+      .timeline .step h4 {
+        font-size: 1rem;
+        margin-bottom: 2px;
+      }
+      .timeline .step p {
+        font-size: 0.9rem;
+        color: var(--text-dim);
+      }
+
+      /* ===== FAQ 折叠 ===== */
+      details {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px 22px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: border-color 0.2s;
+      }
+      details:hover {
+        border-color: #484f5a;
+      }
+      details summary {
+        font-weight: 600;
+        font-size: 1rem;
+        outline: none;
+      }
+      details summary::marker {
+        color: var(--accent2);
+      }
+      details .answer {
+        margin-top: 10px;
+        color: var(--text-dim);
+        font-size: 0.92rem;
+      }
+
+      /* ===== 底部 ===== */
+      footer {
+        text-align: center;
+        padding: 40px 24px;
+        border-top: 1px solid var(--border);
+        margin-top: 80px;
+        color: var(--text-dim);
+        font-size: 0.85rem;
+      }
+      footer a {
+        color: var(--accent2);
+      }
+
+      /* ===== 返回顶部 ===== */
+      #back-to-top {
+        position: fixed;
+        bottom: 28px;
+        right: 28px;
+        z-index: 99;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--bg-card);
+        color: var(--text-dim);
+        cursor: pointer;
+        font-size: 1.3rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        opacity: 0;
+        pointer-events: none;
+      }
+      #back-to-top.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      #back-to-top:hover {
+        border-color: var(--accent2);
+        color: var(--accent2);
+      }
+
+      /* ===== 响应式 ===== */
+      @media (max-width: 700px) {
+        .hero h1 {
+          font-size: 1.8rem;
+        }
+        .hero .subtitle {
+          font-size: 1rem;
+        }
+        .kbd-grid {
+          grid-template-columns: 1fr;
+        }
+        .flow {
+          flex-direction: column;
+        }
+        .flow .arrow {
+          transform: rotate(90deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ============ 导航条 ============ -->
+    <nav class="topbar">
+      <span class="logo">🧠 个人知识库</span>
+      <a href="#structure">知识库结构</a>
+      <a href="#obsidian">Obsidian 操作</a>
+      <a href="#claude">Claude Code</a>
+      <a href="#workflow">工作流</a>
+      <a href="#shortcuts">快捷键</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+
+    <div class="container">
+      <!-- ============ Hero ============ -->
+      <header class="hero">
+        <div class="badge">📚 2026 年最前沿 PKM 范式</div>
+        <h1>Obsidian + Claude Code<br />个人知识库完全指南</h1>
+        <p class="subtitle">
+          从零到肌肉记忆，手把手教你用 AI 驱动的 Obsidian 知识库。<br />
+          知识只编译一次，永久复用，产生复利效应。
+        </p>
+        <div class="meta-row">
+          <span>⏱️ 阅读时间约 25 分钟</span>
+          <span>📅 更新于 2026-06-01</span>
+          <span>🎯 适合新手</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progress-bar"></div>
+        </div>
+      </header>
+
+      <!-- ============ 第 0 章：5 分钟理解全局 ============ -->
+      <section id="structure">
+        <h2 class="section-title"><span class="num">0</span> 5 分钟理解全局</h2>
+        <p class="section-desc">
+          先看地图再走路。你的知识库长什么样？为什么这么设计？
+        </p>
+
+        <h3 style="margin-top: 24px">🗂️ 知识库的目录结构</h3>
+        <pre><code>个人知识库/
+├── CLAUDE.md              ← AI 的"宪法"，定义所有规则
+├── raw/                   ← 📥 原始素材（你只往里面丢，不修改）
+│   ├── articles/          ← 保存的网页文章
+│   ├── papers/            ← 论文 / PDF
+│   ├── books/             ← 读书摘录
+│   └── videos/            ← 视频 / 播客笔记
+│
+├── wiki/                  ← 🧠 结构化知识（AI 全权维护）
+│   ├── index.md           ← 全局索引，列出所有页面
+│   ├── log.md             ← 操作日志
+│   ├── concepts/          ← 概念页（术语、方法论）
+│   ├── entities/          ← 实体页（人、公司、工具）
+│   ├── comparisons/       ← 对比分析
+│   └── queries/           ← 问答沉淀
+│
+├── daily/                 ← 📅 每日笔记
+├── projects/              ← 🎯 进行中的项目
+├── MOCs/                  ← 🗺️ 内容地图（主题导航页）
+├── outputs/               ← 📤 输出（文章、报告）
+├── templates/             ← 📋 模板库
+└── assets/                ← 🖼️ 附件（图片、PDF）</code></pre>
+
+        <div class="info-box">
+          <strong>💡 核心理念：三层架构</strong>
+          <code>raw/</code>（原料仓库）→ <code>wiki/</code>（加工车间）→
+          <code>outputs/</code>（成品展厅）。<br />
+          原料永远不改动，加工由 AI 执行，你只管判断方向。
+        </div>
+
+        <h3 style="margin-top: 32px">🔄 素材流转全景</h3>
+        <div class="flow">
+          <div class="node">📥 你发现好文章</div>
+          <span class="arrow">→</span>
+          <div class="node">丢进 raw/articles/</div>
+          <span class="arrow">→</span>
+          <div class="node highlight">你说 /ingest</div>
+          <span class="arrow">→</span>
+          <div class="node highlight">Claude 提取观点</div>
+          <span class="arrow">→</span>
+          <div class="node highlight">自动创建 wiki 页面</div>
+          <span class="arrow">→</span>
+          <div class="node">更新索引 + 日志</div>
+        </div>
+        <div class="flow" style="margin-top: 8px">
+          <div class="node">❓ 你提问</div>
+          <span class="arrow">→</span>
+          <div class="node highlight">Claude 先搜 wiki/</div>
+          <span class="arrow">→</span>
+          <div class="node highlight">再回溯 raw/</div>
+          <span class="arrow">→</span>
+          <div class="node">综合回答 + 引用来源</div>
+          <span class="arrow">→</span>
+          <div class="node">有价值→回存 wiki/queries/</div>
+        </div>
+
+        <h3 style="margin-top: 32px">🤝 你和 AI 的分工</h3>
+        <div class="table-wrap">
+          <table>
+            <tr>
+              <th>角色</th>
+              <th>你（主编）</th>
+              <th>Claude（责任编辑）</th>
+            </tr>
+            <tr>
+              <td>找素材</td>
+              <td>✅ 发现好内容，丢进 raw/</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>提取观点</td>
+              <td>—</td>
+              <td>✅ 读 raw/，抽取 3-5 条核心观点</td>
+            </tr>
+            <tr>
+              <td>写 wiki</td>
+              <td>—</td>
+              <td>✅ 创建/更新概念页、实体页</td>
+            </tr>
+            <tr>
+              <td>加链接</td>
+              <td>—</td>
+              <td>✅ 自动添加 [[双向链接]]</td>
+            </tr>
+            <tr>
+              <td>打标签</td>
+              <td>—</td>
+              <td>✅ 按标签分类法打标签</td>
+            </tr>
+            <tr>
+              <td>更新索引</td>
+              <td>—</td>
+              <td>✅ 更新 index.md + log.md</td>
+            </tr>
+            <tr>
+              <td>断链修复</td>
+              <td>—</td>
+              <td>✅ /health 自动检测</td>
+            </tr>
+            <tr>
+              <td>判断方向</td>
+              <td>✅ 这内容重要吗？方向对吗？</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>做决策</td>
+              <td>✅ 最终裁决</td>
+              <td>列出选项 + 利弊</td>
+            </tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ 第 1 章：打开 Obsidian ============ -->
+      <section id="obsidian">
+        <h2 class="section-title">
+          <span class="num">1</span> 打开 Obsidian，认识你的工作台
+        </h2>
+        <p class="section-desc">从双击图标到熟悉界面，10 分钟上手。</p>
+
+        <h3>🚪 第一步：打开知识库</h3>
+        <div class="card">
+          <span class="icon">🖱️</span>
+          <h3>操作步骤</h3>
+          <ol
+            style="color: var(--text-dim); padding-left: 20px; line-height: 2"
+          >
+            <li>
+              桌面上找到
+              <strong style="color: var(--accent2)">Obsidian.lnk</strong
+              >，双击打开
+            </li>
+            <li>如果首次启动，点击 <strong>「打开文件夹作为仓库」</strong></li>
+            <li>
+              导航到
+              <code
+                style="
+                  background: var(--code-bg);
+                  padding: 2px 8px;
+                  border-radius: 4px;
+                "
+                >C:\Users\夜神月的舍友\Desktop\个人知识库</code
+              >
+            </li>
+            <li>点击「确定」— 你会看到左侧文件列表出现所有目录</li>
+          </ol>
+        </div>
+
+        <h3>🖥️ 界面速览（5 个区域）</h3>
+        <pre><code>┌────────────┬──────────────────────────────┬────────────┐
+│  左侧边栏   │                              │  右侧边栏   │
+│  (文件列表) │      中间：编辑器区域          │  (大纲/     │
+│            │      你在这里写笔记             │   反向链接) │
+│  📁 raw/   │                              │            │
+│  📁 wiki/  │   # 笔记标题                   │            │
+│  📁 daily/ │   正文内容...                   │            │
+│  📁 MOCs/  │   [[双向链接]]                 │            │
+│            │                              │            │
+├────────────┴──────────────────────────────┴────────────┤
+│                    底部状态栏                            │
+└───────────────────────────────────────────────────────┘</code></pre>
+
+        <div class="table-wrap">
+          <table>
+            <tr>
+              <th>区域</th>
+              <th>功能</th>
+              <th>如何开关</th>
+            </tr>
+            <tr>
+              <td>左侧边栏</td>
+              <td>文件列表、搜索、书签</td>
+              <td><kbd>Ctrl+\</kbd></td>
+            </tr>
+            <tr>
+              <td>编辑器</td>
+              <td>写笔记的主区域</td>
+              <td>永远显示</td>
+            </tr>
+            <tr>
+              <td>右侧边栏</td>
+              <td>大纲、反向链接、标签面板</td>
+              <td><kbd>Ctrl+Shift+\</kbd></td>
+            </tr>
+            <tr>
+              <td>命令面板</td>
+              <td>万能入口，执行任何命令</td>
+              <td><kbd>Ctrl+P</kbd></td>
+            </tr>
+            <tr>
+              <td>快速切换</td>
+              <td>秒开任何笔记</td>
+              <td><kbd>Ctrl+O</kbd></td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="info-box tip">
+          <strong>🟢 新手建议</strong>
+          前两周只关注「左侧文件列表 +
+          中间编辑器」，其他区域暂时不用管。Obsidian 不是一天学会的，先写起来。
+        </div>
+
+        <h3>⚙️ 你的当前配置（已调优，无需改动）</h3>
+        <div class="table-wrap">
+          <table>
+            <tr>
+              <th>配置</th>
+              <th>当前值</th>
+              <th>作用</th>
+            </tr>
+            <tr>
+              <td>默认视图</td>
+              <td>源码模式</td>
+              <td>直接看 Markdown 原文，所见即所得</td>
+            </tr>
+            <tr>
+              <td>新建文件位置</td>
+              <td>wiki/</td>
+              <td>Ctrl+N 新建笔记自动放到知识层</td>
+            </tr>
+            <tr>
+              <td>附件路径</td>
+              <td>assets/</td>
+              <td>拖入图片统一管理</td>
+            </tr>
+            <tr>
+              <td>自动更新链接</td>
+              <td>✅ 开启</td>
+              <td>重命名文件时自动修正所有引用</td>
+            </tr>
+            <tr>
+              <td>删除确认</td>
+              <td>✅ 开启</td>
+              <td>防止误删</td>
+            </tr>
+            <tr>
+              <td>拼写检查</td>
+              <td>✅ 开启</td>
+              <td>中文/英文拼写纠错</td>
+            </tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ 第 2 章：你的第一条笔记 ============ -->
+      <section>
+        <h2 class="section-title">
+          <span class="num">2</span> 现在，写你的第一条笔记
+        </h2>
+        <p class="section-desc">理论说够了，动手。跟着做，3 分钟完成。</p>
+
+        <div class="timeline">
+          <div class="step">
+            <h4>① 新建笔记（2 秒）</h4>
+            <p>
+              按 <kbd>Ctrl+N</kbd> → 输入文件名
+              <code>我的第一条知识笔记</code> → 回车
+            </p>
+          </div>
+          <div class="step">
+            <h4>② 插入模板（2 秒）</h4>
+            <p>
+              按 <kbd>Ctrl+T</kbd>（如果你绑定了 Templater）→ 选择「概念模板」→
+              自动填充 frontmatter
+            </p>
+            <p style="font-size: 0.85rem; color: var(--yellow)">
+              如果还没装 Templater 插件，先手动写，下一章教你怎么装。
+            </p>
+          </div>
+          <div class="step">
+            <h4>③ 开始写（2 分钟）</h4>
+            <p>用你自己的话，写 3-5 句话描述一个你最近学到的概念。比如：</p>
+            <pre><code>## 一句话定义
+> 知识复利指的是：每一条笔记不是孤立的，它们之间的链接
+  会产生指数级的新洞见，就像钱生钱的复利效应。
+
+## 核心内容
+- 笔记的价值不在于数量，而在于链接密度
+- 每周花 15 分钟回顾比每天记 10 条更有效
+- AI 可以处理"链接和整理"的体力活，人专注于判断</code></pre>
+          </div>
+          <div class="step">
+            <h4>④ 加上双链（30 秒）</h4>
+            <p>
+              在正文中任何地方输入 <code>[[</code>，Obsidian
+              会自动弹出已有笔记列表。选择 <code>[[Obsidian知识库方法论]]</code>
+            </p>
+          </div>
+          <div class="step">
+            <h4>⑤ 打上标签（10 秒）</h4>
+            <p>
+              在 frontmatter 的 <code>tags:</code> 行，加上
+              <code>[领域/知识管理, 类型/概念]</code>
+            </p>
+          </div>
+        </div>
+
+        <div class="info-box tip">
+          <strong>🟢 这就是你的第一条知识笔记！</strong>
+          不用写得多好，不用写得多长。重点是：<strong
+            >用自己的话写 + 至少 1 个 [[双链]] + 打了标签</strong
+          >。这三个动作做对了，这条笔记就活了。
+        </div>
+      </section>
+
+      <!-- ============ 第 3 章：Claude Code 命令 ============ -->
+      <section id="claude">
+        <h2 class="section-title">
+          <span class="num">3</span> 四大核心命令：让 AI 帮你干活
+        </h2>
+        <p class="section-desc">
+          这是你知识库最独特的地方——你不是一个人在维护。四个斜杠命令掌握后，你只需要做判断。
+        </p>
+
+        <div class="card">
+          <span class="icon">📥</span>
+          <h3>/ingest — 摄入新素材</h3>
+          <p>
+            <strong>什么时候用：</strong>当你往 raw/articles/
+            丢了新文章、新论文、新笔记之后。
+          </p>
+          <p><strong>它会做什么：</strong></p>
+          <ul
+            style="padding-left: 20px; color: var(--text-dim); line-height: 2"
+          >
+            <li>扫描 raw/ 中未被索引的新文件</li>
+            <li>读取每个文件，提取 3-5 个核心观点</li>
+            <li>自动创建或更新 wiki/concepts/ 概念页</li>
+            <li>涉及新人/公司/工具 → 自动创建 wiki/entities/ 实体页</li>
+            <li>在所有相关页面之间添加 [[双向链接]]</li>
+            <li>更新 wiki/index.md + wiki/log.md</li>
+            <li>向你汇报：处理了哪些文件、创建/更新了哪些页面</li>
+          </ul>
+          <p style="margin-top: 8px">
+            <strong>操作：</strong>在 Claude Code 聊天框输入
+            <code>/ingest</code> 即可。
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="icon">🩺</span>
+          <h3>/health — 健康检查</h3>
+          <p>
+            <strong>什么时候用：</strong
+            >每周日运行一次，或当你感觉知识库"有点乱"的时候。
+          </p>
+          <p><strong>它会检查：</strong></p>
+          <ul
+            style="padding-left: 20px; color: var(--text-dim); line-height: 2"
+          >
+            <li>孤岛页面（没有其他笔记链接到它）</li>
+            <li>断链（[[双链]] 指向不存在的页面）</li>
+            <li>矛盾信息（同一个概念在不同页面描述不一致）</li>
+            <li>过期内容（超过 90 天未更新）</li>
+            <li>标签合规（是否用了未注册的标签）</li>
+            <li>index.md 完整性（是否所有 wiki 页面都在索引中）</li>
+          </ul>
+          <p style="margin-top: 8px">
+            <strong>操作：</strong>输入 <code>/health</code> → Claude
+            输出结构化报告，按严重程度排列。
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="icon">🔬</span>
+          <h3>/research &lt;主题&gt; — 深度研究</h3>
+          <p>
+            <strong>什么时候用：</strong
+            >当你需要深入了解一个新主题，不只查自己的知识库，还要联网搜索。
+          </p>
+          <p><strong>它会做什么：</strong></p>
+          <ul
+            style="padding-left: 20px; color: var(--text-dim); line-height: 2"
+          >
+            <li>先搜索 wiki/ 中已有的相关内容</li>
+            <li>联网搜索最新信息</li>
+            <li>综合成结构化 wiki 页面</li>
+            <li>标注所有信息来源</li>
+            <li>明确指出知识空白（哪些还不知道）</li>
+          </ul>
+          <p style="margin-top: 8px">
+            <strong>操作：</strong>输入
+            <code>/research 大语言模型幻觉的成因与应对</code>
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="icon">📅</span>
+          <h3>/day — 创建每日笔记</h3>
+          <p>
+            <strong>什么时候用：</strong>每天早上或晚上，创建当天的 Daily Note。
+          </p>
+          <p><strong>它会做什么：</strong></p>
+          <ul
+            style="padding-left: 20px; color: var(--text-dim); line-height: 2"
+          >
+            <li>按 templates/每日笔记模板.md 格式创建</li>
+            <li>回顾昨天的每日笔记，提取未完成事项</li>
+            <li>检查 projects/ 中活跃项目的进展</li>
+            <li>填入今日日期和星期</li>
+          </ul>
+          <p style="margin-top: 8px">
+            <strong>操作：</strong>输入 <code>/day</code>
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ 第 4 章：完整工作流 ============ -->
+      <section id="workflow">
+        <h2 class="section-title">
+          <span class="num">4</span> 你的每日/每周工作流
+        </h2>
+        <p class="section-desc">
+          养成习惯，系统就会自动运转。以下是经过验证的最佳节奏。
+        </p>
+
+        <h3>🌅 每日流程（5-10 分钟）</h3>
+        <div class="timeline">
+          <div class="step">
+            <h4>早上：开 Daily Note</h4>
+            <p>
+              在 Claude Code 输入 <code>/day</code> → Claude 创建今日笔记 → 你在
+              Obsidian 中打开 → 写今日目标和 3 件待办
+            </p>
+          </div>
+          <div class="step">
+            <h4>白天：灵感捕获（10 秒/次）</h4>
+            <p>
+              任何时候产生想法 → 打开 Obsidian → <kbd>Ctrl+N</kbd> →
+              一句话记下来 → 存到 daily/。不要分类，不要打标签，先记下来！
+            </p>
+          </div>
+          <div class="step">
+            <h4>白天：收藏好内容</h4>
+            <p>
+              浏览器看到好文章 → 剪藏插件保存到 raw/articles/ →
+              忘掉它。晚上/周末统一处理。
+            </p>
+          </div>
+          <div class="step">
+            <h4>晚上：简单回顾</h4>
+            <p>
+              打开今天的 Daily Note → 快速过一遍 → 勾选完成的待办 →
+              写一句今日小结
+            </p>
+          </div>
+        </div>
+
+        <h3 style="margin-top: 36px">📅 每周流程（30 分钟，周日）</h3>
+        <div class="timeline">
+          <div class="step">
+            <h4>第一步：整理收件箱（10 分钟）</h4>
+            <p>
+              浏览这周的 Daily Notes 中「捕获」区的内容 → 有价值的升级为 wiki
+              笔记 → 没价值的直接划掉
+            </p>
+          </div>
+          <div class="step">
+            <h4>第二步：摄入新素材（5 分钟）</h4>
+            <p>
+              确认 raw/ 中有新文件 → 输入 <code>/ingest</code> → Claude 自动处理
+              → 审核 Claude 的产出
+            </p>
+          </div>
+          <div class="step">
+            <h4>第三步：健康检查（5 分钟）</h4>
+            <p>
+              输入 <code>/health</code> → Claude 输出报告 → 查看断链和孤岛 →
+              按建议修复
+            </p>
+          </div>
+          <div class="step">
+            <h4>第四步：随机漫步（10 分钟）</h4>
+            <p>
+              <kbd>Ctrl+O</kbd> → 随机打开 3 条旧笔记 → 看看有没有新想法可以链接
+              → 加上 [[双链]] 或补充新内容
+            </p>
+          </div>
+        </div>
+
+        <div class="info-box warn">
+          <strong>⚠️ 最关键的习惯：周回顾</strong>
+          这是 PKM 产生复利的唯一途径。不做周回顾，知识库会在 3
+          个月内退化成"数字仓库"——存了一堆东西但什么都找不到。每周 30
+          分钟，换一辈子的知识复利。
+        </div>
+      </section>
+
+      <!-- ============ 第 5 章：快捷键 ============ -->
+      <section id="shortcuts">
+        <h2 class="section-title"><span class="num">5</span> 快捷键速查表</h2>
+        <p class="section-desc">
+          不需要全部记住。分 3 周渐进学习，每周只学 5 个。
+        </p>
+
+        <h3>🔴 第一周（每天 50+ 次，必须练成肌肉记忆）</h3>
+        <div class="kbd-grid">
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>O</kbd></div>
+            <div class="desc">快速打开/新建文件</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>P</kbd></div>
+            <div class="desc">命令面板（万能入口）</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>N</kbd></div>
+            <div class="desc">新建笔记</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>E</kbd></div>
+            <div class="desc">切换编辑/阅读模式</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>W</kbd></div>
+            <div class="desc">关闭当前标签</div>
+          </div>
+        </div>
+
+        <h3>🟡 第二周（每天 20+ 次）</h3>
+        <div class="kbd-grid">
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>B</kbd></div>
+            <div class="desc">加粗</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>I</kbd></div>
+            <div class="desc">斜体</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>K</kbd></div>
+            <div class="desc">插入双链 ⭐ 核心</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys">
+              <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd>
+            </div>
+            <div class="desc">全局搜索</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>\</kbd></div>
+            <div class="desc">切换左侧边栏</div>
+          </div>
+        </div>
+
+        <h3>🟢 第三周（提效 30%）</h3>
+        <div class="kbd-grid">
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></div>
+            <div class="desc">切换复选框 ☐ ↔ ☑</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>]</kbd></div>
+            <div class="desc">增加缩进</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>[</kbd></div>
+            <div class="desc">减少缩进</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>←</kbd></div>
+            <div class="desc">后退历史</div>
+          </div>
+          <div class="kbd-card">
+            <div class="keys"><kbd>Ctrl</kbd> + <kbd>→</kbd></div>
+            <div class="desc">前进历史</div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <strong>💡 快捷键记忆口诀</strong>
+          <code>Ctrl+字母</code> = 英文单词首字母：<strong>B</strong>old
+          加粗、<strong>I</strong>talic 斜体、lin<strong>K</strong>
+          链接、<strong>O</strong>pen 打开、<strong>P</strong>alette 调色板。<br />
+          加 <strong>Shift</strong> = "升级版"：<kbd>Ctrl+F</kbd> 当前文件搜索 →
+          <kbd>Ctrl+Shift+F</kbd> 全局搜索。
+        </div>
+      </section>
+
+      <!-- ============ 第 6 章：装插件 ============ -->
+      <section>
+        <h2 class="section-title">
+          <span class="num">6</span> 装 4 个核心插件
+        </h2>
+        <p class="section-desc">从 4 个开始。一个月后按需加，不超过 10 个。</p>
+
+        <h3>安装路径</h3>
+        <pre><code>Obsidian → 设置（齿轮图标）→ 第三方插件 → 关闭安全模式 → 浏览 → 搜索插件名 → 安装 → 启用</code></pre>
+
+        <div class="table-wrap">
+          <table>
+            <tr>
+              <th>优先级</th>
+              <th>插件</th>
+              <th>功能</th>
+              <th>装完后做什么</th>
+            </tr>
+            <tr>
+              <td>🔴 必装</td>
+              <td><strong>Calendar</strong></td>
+              <td>侧边栏日历，点击日期直接创建 Daily Notes</td>
+              <td>设置 → 日历 → 日记文件夹设为 <code>daily/</code></td>
+            </tr>
+            <tr>
+              <td>🔴 必装</td>
+              <td><strong>Templater</strong></td>
+              <td>高级模板引擎，自动填充日期/标题</td>
+              <td>设置 → 模板文件夹设为 <code>templates/</code></td>
+            </tr>
+            <tr>
+              <td>🔴 必装</td>
+              <td><strong>QuickAdd</strong></td>
+              <td>一键捕获灵感，3 秒完成记录</td>
+              <td>配置 <kbd>Ctrl+Shift+Q</kbd> 捕获到 daily/</td>
+            </tr>
+            <tr>
+              <td>🟡 一个月后</td>
+              <td><strong>Dataview</strong></td>
+              <td>将知识库当数据库查询</td>
+              <td>先用熟前三个再碰这个</td>
+            </tr>
+            <tr>
+              <td>🟡 一个月后</td>
+              <td><strong>Tag Wrangler</strong></td>
+              <td>标签批量重命名/合并</td>
+              <td>标签超过 30 个时再装</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="info-box warn">
+          <strong>⚠️ 插件地狱警告</strong>
+          很多 Obsidian 用户装了 80 个插件，启动 30 秒，一半看不懂。<br />
+          <strong>社区共识：10 个精通的插件 &gt; 50 个吃灰的。</strong>每月
+          review 一次，1 个月没用过的就禁用。
+        </div>
+      </section>
+
+      <!-- ============ 第 7 章：4 周学习路线 ============ -->
+      <section>
+        <h2 class="section-title"><span class="num">7</span> 4 周上手路线图</h2>
+        <p class="section-desc">不要跳级。系统在写的过程中自然生长。</p>
+
+        <div class="table-wrap">
+          <table>
+            <tr>
+              <th>周次</th>
+              <th>目标</th>
+              <th>具体行动</th>
+              <th>检查点</th>
+            </tr>
+            <tr>
+              <td><strong>第 1 周</strong></td>
+              <td>养成 Daily Notes 习惯</td>
+              <td>每天打开 Obsidian 写 3 行；学 5 个快捷键；不装插件</td>
+              <td>本周有 5+ 天写了 Daily Note ✅</td>
+            </tr>
+            <tr>
+              <td><strong>第 2 周</strong></td>
+              <td>开始写 wiki 笔记</td>
+              <td>
+                装 Calendar + Templater + QuickAdd；写 3 条概念笔记；练习
+                [[双链]]
+              </td>
+              <td>有 3 条带双链的 wiki 笔记 ✅</td>
+            </tr>
+            <tr>
+              <td><strong>第 3 周</strong></td>
+              <td>建立链接网络</td>
+              <td>写 5 条笔记；每条至少 2 个 [[链接]]；做第一次周回顾</td>
+              <td>wiki/ 中有 8+ 条笔记 ✅</td>
+            </tr>
+            <tr>
+              <td><strong>第 4 周</strong></td>
+              <td>AI 协作入门</td>
+              <td>
+                丢 2 篇文章到 raw/；运行 /ingest；运行 /health；体验完整流水线
+              </td>
+              <td>完整跑通一次 raw→wiki→output 流程 ✅</td>
+            </tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ FAQ ============ -->
+      <section id="faq">
+        <h2 class="section-title"><span class="num">8</span> 常见问题</h2>
+
+        <details>
+          <summary>我双击了 Obsidian.lnk 但是没反应？</summary>
+          <div class="answer">
+            检查是否已安装 Obsidian。如果没有，去
+            <a href="https://obsidian.md" style="color: var(--accent2)"
+              >obsidian.md</a
+            >
+            下载 Windows 版安装。Obsidian.lnk 是快捷方式，需要先安装本体。
+          </div>
+        </details>
+
+        <details>
+          <summary>双链 [[xxx]] 显示红色，点不开？</summary>
+          <div class="answer">
+            红色 =
+            目标笔记尚不存在。这是正常的——可能是你计划未来创建的页面，也可能是拼写错误。点击红色链接会自动创建同名笔记。<br />
+            你的知识库目前有 3 个红色链接（知识复利效应、PARA 方法、Zettelkasten
+            卡片盒笔记法），都标注了 ⚠️ 待创建，等 raw/ 积累素材后会自动创建。
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            我应该什么时候用文件夹，什么时候用标签，什么时候用双链？
+          </summary>
+          <div class="answer">
+            <strong>文件夹</strong>：粗粒度分类（raw/ vs wiki/ vs
+            daily/），文件只放在一个文件夹。<br />
+            <strong>标签</strong
+            >：跨文件夹的粗粒度分类（#领域/知识管理），一个笔记可以有多个标签。<br />
+            <strong>双链</strong
+            >：细粒度关联（这个概念和那个概念的关系），是真正的知识网络。<br /><br />
+            经验法则：文件夹 &lt; 10 个，标签 &lt; 50 个，双链无上限。
+          </div>
+        </details>
+
+        <details>
+          <summary>/ingest 和 /research 有什么区别？</summary>
+          <div class="answer">
+            <strong>/ingest</strong>：处理你已经有的 raw/
+            素材，不联网。输入是本地的。<br />
+            <strong>/research</strong>：联网搜索 +
+            结合本地知识库。输入是外部的。<br />
+            先用 /ingest 消化已有内容，再用 /research 探索未知领域。
+          </div>
+        </details>
+
+        <details>
+          <summary>我担心隐私——Claude 能看到我写的所有笔记吗？</summary>
+          <div class="answer">
+            是的，Claude Code
+            在本地运行，能读取你知识库中的文件来为你服务。你的数据不会上传到任何云端存储（除非你主动使用
+            Obsidian Sync 等同步服务）。所有处理都在本地完成。
+          </div>
+        </details>
+
+        <details>
+          <summary>这个知识库可以同步到手机吗？</summary>
+          <div class="answer">
+            可以。推荐方案：用 <strong>OneDrive</strong> 或
+            <strong>iCloud</strong> 将
+            <code>个人知识库/</code> 文件夹设为同步目录，手机端 Obsidian
+            打开该同步文件夹作为仓库。不推荐第三方同步插件（有数据冲突风险）。
+          </div>
+        </details>
+
+        <details>
+          <summary>什么时候用 MOC，什么时候用 wiki 页面？</summary>
+          <div class="answer">
+            <strong>wiki 页面</strong
+            >：讲一个概念/实体/对比。是"叶子节点"。<br />
+            <strong>MOC</strong>：导航 5+ 个相关 wiki 页面。是"目录节点"。<br />
+            一个主题积累到 5 条笔记时，创建 MOC 把它们串起来。
+          </div>
+        </details>
+
+        <details>
+          <summary>我能修改 CLAUDE.md 吗？</summary>
+          <div class="answer">
+            可以，但建议先和 Claude 讨论。CLAUDE.md
+            是知识库的"宪法"，修改它会影响 Claude 的所有行为。好的做法是：告诉
+            Claude 你想改什么 → Claude 列出影响范围 → 你确认 → Claude 执行。
+          </div>
+        </details>
+      </section>
+    </div>
+    <!-- .container -->
+
+    <!-- ============ 底部 ============ -->
+    <footer>
+      <p>
+        个人知识库 · Obsidian + Claude Code 协作系统<br />
+        方法论参考：PARA (Tiago Forte) · Zettelkasten (Luhmann) · Evergreen
+        Notes (Matuschak) · MOC (Nick Milo)<br />
+        金句：<em
+          >"Obsidian is the IDE; Claude is the programmer; the wiki is the
+          codebase."</em
+        >
+        — Andrej Karpathy
+      </p>
+      <p style="margin-top: 8px">
+        <a href="wiki/concepts/Obsidian知识库方法论.md">📖 方法论详解</a> ·
+        <a href="wiki/concepts/Obsidian操作手册.md">🔧 操作手册</a> ·
+        <a href="MOCs/Obsidian使用指南-MOC.md">🗺️ 导航地图</a> ·
+        <a href="wiki/index.md">📊 全局索引</a>
+      </p>
+    </footer>
+
+    <!-- 返回顶部 -->
+    <button id="back-to-top" title="返回顶部">↑</button>
+
+    <!-- ============ 脚本 ============ -->
+    <script>
+      // 阅读进度条
+      const progressBar = document.getElementById("progress-bar");
+      window.addEventListener("scroll", () => {
+        const scrollTop = window.scrollY;
+        const docHeight =
+          document.documentElement.scrollHeight - window.innerHeight;
+        const progress =
+          docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0;
+        progressBar.style.width = progress + "%";
+      });
+
+      // 返回顶部按钮
+      const backToTop = document.getElementById("back-to-top");
+      window.addEventListener("scroll", () => {
+        backToTop.classList.toggle("show", window.scrollY > 600);
+      });
+      backToTop.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      // 表格奇偶行着色
+      document.querySelectorAll("table tr:nth-child(even) td").forEach((td) => {
+        td.style.background = "rgba(255,255,255,0.015)";
+      });
+    </script>
+  </body>
+</html>

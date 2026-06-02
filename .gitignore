@@ -1,0 +1,9 @@
+# Obsidian 个人工作区（窗口位置等）
+.obsidian/workspace.json
+
+# Claude 会话记录（含对话内容）
+.claudian/sessions/
+
+# 操作系统
+.DS_Store
+Thumbs.db
